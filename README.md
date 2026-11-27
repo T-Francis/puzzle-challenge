@@ -88,7 +88,8 @@ demo/          public demo (index.html, demo.js, demo.css; demo_data.js + board_
 server/        web server of the demo and the workshop (Starlette): routes, login, journal, live engine
 web/atelier/   workshop interface (phone)
 tests/         engine, journal and HTTP tests
-docs/          CONVENTIONS.md (units, frames, identifiers), ATELIER.md (workshop design), SIMULATION.md, images/
+docs/          CONVENTIONS.md (units, frames, identifiers), TECHNICAL.md (methods, figures, pitfalls, photo protocol),
+               ATELIER.md (workshop design), SIMULATION.md, images/
 Dockerfile     container images (pipeline, server); docker-compose.yml (production), docker-compose.dev.yml (local)
 scripts/       pipeline.sh (pipeline in its container), screenshots.sh (README screenshots)
 ```
