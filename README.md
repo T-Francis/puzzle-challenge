@@ -90,7 +90,8 @@ web/atelier/   workshop interface (phone)
 tests/         engine, journal and HTTP tests
 docs/          CONVENTIONS.md (units, frames, identifiers), TECHNICAL.md (methods, figures, pitfalls, photo protocol),
                ATELIER.md (workshop design), SIMULATION.md, images/
-Dockerfile     container images (pipeline, server); docker-compose.yml (production), docker-compose.dev.yml (local)
+Dockerfile     container images (pipeline, server); compose.yaml (base), compose.override.yaml (local)
+storages/      local data of the workshop (journal, photos…), ignored by git
 scripts/       pipeline.sh (pipeline in its container), screenshots.sh (README screenshots)
 ```
 
@@ -128,13 +129,14 @@ Large binary intermediates (`*.npz`, `*.npy`, rectified board) are not versioned
 
 ```bash
 echo PUZZLE_DEV_AUTOLOGIN=1 > .env                              # local review only: no login
-docker compose -f docker-compose.dev.yml up -d --build          # http://localhost:8080 (demo), /atelier/ (workshop)
-docker run --rm puzzle-server:dev python3 -m unittest tests.test_server -v     # HTTP tests
+docker compose up -d --build                                    # http://localhost:8080 (demo), /atelier/ (workshop)
+docker run --rm puzzle:dev python3 -m unittest tests.test_server -v     # HTTP tests
 ```
 
-**Production**: `docker-compose.yml` runs the same image read-only, behind a Traefik reverse proxy and Cloudflare; copy
-`.env.example` to `.env` and fill it in (domain, password hash from `python3 -m server.auth hash`, data directory).
-The journal of the answers lives in that data directory, append only.
+**Production**: `compose.yaml` is the common base, `compose.override.yaml` local development; a production adds its own
+overlay, not versioned here (`compose.prod.yaml.example`), and runs `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`:
+the same image, read-only. Fill `.env` from `.env.example` (domain, password hash from `python3 -m server.auth hash`,
+data folder). The journal of the answers lives in that data folder, append only.
 
 ## Conventions
 

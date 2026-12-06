@@ -1,0 +1,4 @@
+# Production is an overlay of compose.yaml, specific to each hosting: ours is not versioned.
+# It adds what the base lacks to be served: project name, restart policy, HTTPS origin and secure cookie
+# (PUZZLE_ORIGIN, PUZZLE_COOKIE_SECURE=1), a required PUZZLE_PASSWORD_HASH, access through the proxy (network, labels).
+# Run: docker compose -f compose.yaml -f compose.prod.yaml up -d --build

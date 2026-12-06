@@ -1,0 +1,22 @@
+# Common base: "docker compose up" adds compose.override.yaml (local development); a production adds its own overlay
+# (compose.prod.yaml.example). Settings come from .env, which is optional: see .env.example.
+services:
+  puzzle:
+    build: { context: ., target: server }
+    image: puzzle:latest
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3000m          # a recalibration photo peaks at ≈ 1.8 GB on top of the server (≈ 0.4 GB)
+    pids_limit: 200
+    environment:
+      PUZZLE_PASSWORD_HASH: ${PUZZLE_PASSWORD_HASH:-}
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      # journal, photos, recalibrations, backups, sessions and passkeys: everything is kept
+      - ${STORAGES_VOLUME:-./storages}:/data
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

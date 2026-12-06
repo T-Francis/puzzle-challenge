@@ -7,11 +7,13 @@ board/board_rectified.jpg
 __pycache__/
 *.pyc
 
-# local secrets and development data
+# local secrets, development data (kept folder: Docker would create it as root) and production overlay
 .env
 .env.*
 !.env.example
-server/dev-data/
+storages/*
+!storages/.gitkeep
+compose.prod.yaml
 
 # editors / system
 .vscode/

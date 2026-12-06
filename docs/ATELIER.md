@@ -177,7 +177,7 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 
 - One account. Password hashed (scrypt) in the environment; passkey (WebAuthn, fingerprint, ES256 / RS256) registered after the first login; cookie `HttpOnly`, `Secure`, `SameSite=Strict`, 1 year, extended on use; 5 attempts / 15 min per address. `PUZZLE_DEV_AUTOLOGIN=1` skips the login in local development only (refused with secure cookies).
 - Public demo read only; workshop and API behind the login; POST accepted from the same origin only.
-- Container without root, read-only file system (except the volume and `/tmp`), `cap_drop: ALL`, bounded memory and processes; strict CSP, no inline script; photo upload limited (JPEG, ≤ 80 MB). In production, only the reverse proxy's addresses are accepted (Cloudflare ranges in `docker-compose.yml`).
+- Container without root, read-only file system (except the volume and `/tmp`), `cap_drop: ALL`, bounded memory and processes; strict CSP, no inline script; photo upload limited (JPEG, ≤ 80 MB). In production, the reverse proxy accepts only the CDN's addresses (its own setting, outside this repository).
 
 ## 10. Logs and diagnostics
 
@@ -187,7 +187,7 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 
 ## 11. Local development and tests
 
-- Same image locally (`docker compose -f docker-compose.dev.yml up`, http://localhost:8080), development journal in a folder ignored by git.
+- Same image locally (`docker compose up`, http://localhost:8080), development journal in `storages/`, ignored by git.
 - Tests (in the containers): `sh scripts/pipeline.sh test` (engine, journal, recalibration) and the HTTP tests in the server image:
   - **non-regression**: at start, the workshop proposes exactly wave 1; state built placement by placement = state rebuilt from `placements.json`;
   - journal: replay, chained undo, resend of the same event, stale answer, skipped / sleeping cells;

@@ -11,7 +11,9 @@ data/measurements
 data/simulation
 data/*.png
 data/*.npy
+data/live
 server/web-dist
-server/dev-data
+storages
 **/__pycache__
-private
+compose*.yaml
+.deployed

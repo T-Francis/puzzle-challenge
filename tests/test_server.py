@@ -1,5 +1,5 @@
 """HTTP tests of the workshop server: cache headers, login, answers, undo, duplicates, stale answers, restart.
-Run inside the server image: docker run --rm puzzle-server python3 -m unittest tests.test_server -v"""
+Run inside the server image: docker run --rm puzzle python3 -m unittest tests.test_server -v"""
 import json, os, sys, tempfile, time, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
