@@ -22,21 +22,6 @@
   <div class="bar"><i id="loadBar"></i></div>
 </section>
 
-<section id="login" class="screen hidden">
-  <img src="icon.svg" alt="" class="logo">
-  <h1 data-t="appName"></h1>
-  <button id="pkLogin" class="primary hidden" type="button" data-t="loginPasskey"></button>
-  <form id="pwForm">
-    <label for="pw" data-t="password"></label>
-    <div class="pw-row">
-      <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
-      <button id="pwShow" type="button" aria-pressed="false" aria-controls="pw"></button>
-    </div>
-    <button type="submit" data-t="login"></button>
-  </form>
-  <p id="loginErr" class="err" role="alert"></p>
-</section>
-
 <section id="main" class="hidden">
   <header class="top">
     <span id="counts"></span>
@@ -112,8 +97,7 @@
   <p class="fix-row"><button id="removeBtn" type="button" data-t="removeOpen"></button> <button id="manualBtn" type="button" data-t="manualOpen"></button></p>
   <p><label class="file"><input id="photoInput" type="file" accept="image/*"><span data-t="sendPhoto"></span></label></p>
   <p class="hint" data-t="photoHint"></p>
-  <p><button id="pkRegister" type="button" data-t="addPasskey"></button></p>
-  <p><button id="langBtn" type="button"></button> <button id="themeBtn" type="button"></button> <button id="logoutBtn" type="button" data-t="logout"></button></p>
+  <p><button id="langBtn" type="button"></button> <button id="themeBtn" type="button"></button></p>
   <p class="hint" id="versionText"></p>
   <p class="right"><button type="button" data-close data-t="close"></button></p>
 </dialog>
@@ -150,12 +134,6 @@
   </div>
   <p id="manualErr" class="err" role="alert"></p>
   <p class="right"><button type="button" data-close data-t="cancel"></button></p>
-</dialog>
-
-<dialog id="pkOffer">
-  <h3 data-t="pkOfferTitle"></h3>
-  <p data-t="pkOfferText"></p>
-  <p class="right"><button type="button" data-close data-t="later"></button> <button id="pkOfferGo" class="primary" type="button" data-t="addPasskey"></button></p>
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>

@@ -12,10 +12,9 @@ services:
     mem_limit: 3000m          # a recalibration photo peaks at ≈ 1.8 GB on top of the server (≈ 0.4 GB)
     pids_limit: 200
     environment:
-      PUZZLE_PASSWORD_HASH: ${PUZZLE_PASSWORD_HASH:-}
       TZ: ${TZ:-Europe/Paris}
     volumes:
-      # journal, photos, recalibrations, backups, sessions and passkeys: everything is kept
+      # journal, photos, recalibrations, backups, everything is kept
       - ${STORAGES_VOLUME:-./storages}:/data
     logging:
       driver: json-file

@@ -1,4 +1,4 @@
-"""HTTP tests of the workshop server: cache headers, login, answers, undo, duplicates, stale answers, restart.
+"""HTTP tests of the workshop server: cache headers, sign-in header, answers, undo, duplicates, stale answers, restart.
 Run inside the server image: docker run --rm puzzle python3 -m unittest tests.test_server -v"""
 import json, os, sys, tempfile, time, unittest
 
@@ -9,24 +9,26 @@ try:
 except ImportError:                                        # pipeline image: no web stack, these tests are skipped
     TestClient = None
 
-PASSWORD = "test-password-123"
+
+
+HEADER = "Remote-User"
 
 
 @unittest.skipIf(TestClient is None, "web stack not installed (run in the server image)")
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from server import auth as auth_mod, build_web
+        from server import build_web
         cls.tmp = tempfile.TemporaryDirectory()
         web = os.path.join(cls.tmp.name, "web")
         build_web.main(web)
-        os.environ.update(PUZZLE_STORE=os.path.join(cls.tmp.name, "store"), PUZZLE_WEB=web, PUZZLE_COOKIE_SECURE="0",
-                          PUZZLE_ORIGIN="http://testserver", PUZZLE_PASSWORD_HASH=auth_mod.hash_password(PASSWORD, n=2 ** 12),
+        os.environ.update(PUZZLE_STORE=os.path.join(cls.tmp.name, "store"), PUZZLE_WEB=web, AUTH_HEADER=HEADER,
+                          PUZZLE_ORIGIN="http://testserver",
                           PUZZLE_MODEL=os.environ.get("PUZZLE_MODEL", os.path.join(ROOT, "data")))
-        os.environ.pop("PUZZLE_DEV_AUTOLOGIN", None)
         from server import app as app_mod
         cls.app_mod = app_mod
-        cls.client = TestClient(app_mod.app)
+        cls.anonymous = TestClient(app_mod.app)                       # what a request without the proxy's header is
+        cls.client = TestClient(app_mod.app, headers={HEADER: "emilie"})   # what the proxy lets through
         t = time.time()
         while app_mod.workshop.status != "ready" and time.time() - t < 300:
             time.sleep(0.5)
@@ -35,10 +37,6 @@ class ServerTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
-
-    def login(self):
-        r = self.client.post("/api/login", json=dict(password=PASSWORD))
-        self.assertEqual(r.status_code, 200)
 
     def test_1_cache_and_security_headers(self):
         c = self.client
@@ -56,18 +54,31 @@ class ServerTest(unittest.TestCase):
         r = c.get("/atelier/")
         self.assertEqual(r.headers["cache-control"], "no-cache")
         self.assertIn(open(os.path.join(os.environ["PUZZLE_WEB"], "VERSION")).read().strip(), r.text)
-        c.cookies.clear()
-        r = c.get("/api/state")
+        r = self.anonymous.get("/api/state")
         self.assertEqual((r.status_code, r.headers["cache-control"]), (401, "no-store"))
-        self.assertEqual(c.post("/api/login", json={}, headers={"Origin": "https://evil.example"}).status_code, 403)
+        self.assertEqual(c.post("/api/undo", json={}, headers={"Origin": "https://evil.example"}).status_code, 403)
 
-    def test_2_login_rate_limit(self):
-        c = TestClient(self.app_mod.app, headers={"CF-Connecting-IP": "203.0.113.9"})
-        codes = [c.post("/api/login", json=dict(password="wrong")).status_code for _ in range(6)]
-        self.assertEqual(codes, [401] * 5 + [429])
+    def test_2_sign_in_header(self):
+        """The proxy's header is the sign-in: every route of the API but the health check refuses a request without it."""
+        a, c = self.anonymous, self.client
+        self.assertEqual(a.get("/api/health").status_code, 200)
+        self.assertEqual(a.get("/").status_code, 200)
+        self.assertEqual(c.get("/api/state").status_code, 200)
+        self.assertEqual(a.get("/api/me").json()["logged"], False)
+        self.assertEqual(c.get("/api/me").json()["logged"], True)
+        for method, path in (("GET", "/api/state"), ("GET", "/api/placed"), ("GET", "/api/diag"), ("POST", "/api/answer"),
+                             ("POST", "/api/undo"), ("POST", "/api/remove"), ("POST", "/api/manual"), ("POST", "/api/photo"),
+                             ("GET", "/%61pi/state"), ("GET", "/api//state")):        # encoded or doubled: the router decides
+            self.assertIn(a.request(method, path, content=b"{}").status_code, (401, 404), (method, path))
+        self.assertEqual(a.get("/%61pi/state").status_code, 401)
+        self.assertEqual(a.get("/api/state", headers={HEADER: ""}).status_code, 401)   # an empty value is no account
+        self.app_mod.AUTH_HEADER = ""                                      # local development: no header configured
+        try:
+            self.assertEqual(a.get("/api/state").status_code, 200)
+        finally:
+            self.app_mod.AUTH_HEADER = HEADER.lower()
 
     def test_3_answers_undo_duplicates(self):
-        self.login()
         c = self.client
         s = c.get("/api/state").json()
         self.assertEqual(s["status"], "ready")
@@ -110,7 +121,6 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(w.payload()["proposal"]["id"], s2["proposal"]["id"])
 
     def test_4_photo_checks(self):
-        self.login()
         r = self.client.post("/api/photo", content=b"not a jpeg", headers={"Content-Type": "image/jpeg"})
         self.assertEqual(r.status_code, 415)
         os.environ["PUZZLE_RECALIBRATE"] = os.path.join(ROOT, "tests", "stub_recalibrate.py")
@@ -144,7 +154,6 @@ class ServerTest(unittest.TestCase):
 
     def test_6_remove_and_manual(self):
         """Take out a placed piece (with the put-back banner), undo it, place a piece by hand."""
-        self.login()
         c = self.client
         lst = c.get("/api/placed").json()["placed"]
         self.assertEqual(len(lst), 1)                                       # the piece placed in test_3
@@ -188,24 +197,16 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(c.get("/api/placed").json()["placed"][0]["manual"])
 
     def test_5_public_limits(self):
-        """What an anonymous visitor can do: no oversized body is read, a password attack never locks passkeys out."""
-        c = TestClient(self.app_mod.app, headers={"CF-Connecting-IP": "203.0.113.50"})
+        """What a request without the proxy's header can do: no oversized body is read, nothing of the API answers."""
+        c = self.anonymous
         big = b"{" + b" " * (70 * 1024) + b"}"
-        self.assertEqual(c.post("/api/login", content=big, headers={"Content-Type": "application/json"}).status_code, 413)
         self.assertEqual(c.post("/api/client-log", content=big).status_code, 413)
         chunked = iter([b"{", b" " * (70 * 1024), b"}"])                # no Content-Length: read and abandoned at 64 KB
-        self.assertEqual(c.post("/api/login", content=chunked).status_code, 400)
+        self.assertEqual(c.post("/api/client-log", content=chunked).status_code, 400)
         self.assertEqual(c.post("/api/photo", content=b"\xff\xd8\xff" + b"0" * 100).status_code, 401)
         for p in ("/api/state", "/api/diag"):
             self.assertEqual(c.get(p).status_code, 401)
         self.assertEqual(c.put("/api/state").status_code, 405)
-        a = self.app_mod.auth
-        a.locked_until = time.time() + 600                             # global password lock in force
-        try:
-            self.assertFalse(a.login_allowed("203.0.113.51"))
-            self.assertTrue(a.login_allowed("203.0.113.51", passkey=True))
-        finally:
-            a.locked_until = 0.0
 
 
 if __name__ == "__main__":

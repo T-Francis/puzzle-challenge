@@ -221,8 +221,7 @@ quality not poor, unique piece. C9 crosses each `wave_N.json` with `placements.j
     instead of its output directory: every recalibration photo was rejected as "frame" (PermissionError) in the
     container, while the tests passed in the repository. `tests/test_recalibrate.py` now makes `REPORTS` and
     `BOARD_DIR` unwritable during the processing.
-30. **`$` in a value of a compose `.env`** is interpolated: the password hash uses `:` separators.
-31. **Headless Chrome / Edge has a minimal window width (≈ 500 px)**: a 412 px screenshot is cropped, it is not a phone
+30. **Headless Chrome / Edge has a minimal window width (≈ 500 px)**: a 412 px screenshot is cropped, it is not a phone
     layout.
 
 ## 6. Photo protocol

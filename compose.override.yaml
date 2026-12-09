@@ -1,8 +1,7 @@
 # Local development, loaded by default by "docker compose up": http://localhost:8080 (demo) and
 # http://localhost:8080/atelier/ (workshop); rebuild after each change (docker compose up -d --build).
 # Needs the model: sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
-# Password: PUZZLE_PASSWORD_HASH in .env (docker compose run --rm puzzle python3 -m server.auth hash),
-# or PUZZLE_DEV_AUTOLOGIN=1 in .env to skip the login (local review only).
+# No sign-in here: the workshop is open on this machine only (the port is bound to 127.0.0.1).
 name: puzzle-dev
 services:
   puzzle:
@@ -10,5 +9,3 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     environment:
       PUZZLE_ORIGIN: http://localhost:8080
-      PUZZLE_COOKIE_SECURE: "0"
-      PUZZLE_DEV_AUTOLOGIN: ${PUZZLE_DEV_AUTOLOGIN:-0}

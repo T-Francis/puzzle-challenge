@@ -1,12 +1,12 @@
 """Web server: public demo (/), workshop (/atelier/), API (/api/…). Run: uvicorn server.app:app
 
 Cache rules (docs/ATELIER.md §8): HTML no-cache; /assets/* content-hashed and immutable; API no-store.
-Security: strict CSP, no inline script, same-origin POST only, session cookie HttpOnly / Secure / SameSite=Strict.
-Configuration (environment): PUZZLE_ORIGIN (https://your.domain), PUZZLE_PASSWORD_HASH, PUZZLE_STORE (/data),
-PUZZLE_MODEL (data dir of the model), PUZZLE_WEB (built web files), PUZZLE_COOKIE_SECURE (1, or 0 in local dev).
+Security: strict CSP, no inline script, same-origin POST only. Sign-in is the proxy's: it sets the header AUTH_HEADER
+(the account name) and the API refuses any request without it; no header configured = open (local development).
+Configuration (environment): PUZZLE_ORIGIN (https://your.domain), AUTH_HEADER (Remote-User behind the proxy), PUZZLE_STORE
+(/data), PUZZLE_MODEL (data dir of the model), PUZZLE_WEB (built web files).
 """
 import json, logging, os, sys, time
-from urllib.parse import urlparse
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
@@ -18,16 +18,14 @@ from starlette.routing import Route
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from server.auth import Auth
 from server.workshop import Workshop
 
 ORIGIN = os.environ.get("PUZZLE_ORIGIN", "http://localhost:8080").rstrip("/")
-RP_ID = urlparse(ORIGIN).hostname
 STORE = os.environ.get("PUZZLE_STORE", "/data")
 MODEL = os.environ.get("PUZZLE_MODEL", os.path.join(ROOT, "data"))
 WEB = os.environ.get("PUZZLE_WEB", os.path.join(ROOT, "server", "web-dist"))
-SECURE = os.environ.get("PUZZLE_COOKIE_SECURE", "1") == "1"
-COOKIE = "__Host-puzzle" if SECURE else "puzzle"
+AUTH_HEADER = os.environ.get("AUTH_HEADER", "").strip().lower()    # empty: local development, no sign-in
+SECURE = ORIGIN.startswith("https://")                              # HSTS only behind HTTPS
 MAX_PHOTO = 80 * 1024 * 1024    # a 200 Mpx "ultra HD" JPEG weighs 30–60 MB (Cloudflare free plan: 100 MB); stored as is,
                                 # never decoded here (the recalibration decodes it at a reduced scale)
 MAX_JSON = 64 * 1024
@@ -56,31 +54,21 @@ log.handlers[:] = [_h]
 log.setLevel(logging.INFO)
 log.propagate = False
 
-auth = Auth(STORE, os.environ.get("PUZZLE_PASSWORD_HASH", ""), RP_ID, ORIGIN)
 workshop = Workshop(MODEL, STORE, APP_VERSION)
 
 
 # ---------------------------------------------------------------- helpers
-def client_ip(request):
-    # behind Traefik, which only accepts Cloudflare addresses: CF-Connecting-IP is the real client
-    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
-
-
 def api(data, status=200):
     return JSONResponse(data, status_code=status, headers={"Cache-Control": "no-store"})
 
 
-DEV_AUTOLOGIN = os.environ.get("PUZZLE_DEV_AUTOLOGIN") == "1" and not SECURE   # local review only, never with HTTPS cookies
-
-
 def session(request):
-    if DEV_AUTOLOGIN:
-        return "dev"
-    return auth.check_session(request.cookies.get(COOKIE))
-
-
-def set_cookie(resp, token):
-    resp.set_cookie(COOKIE, token, max_age=365 * 86400, path="/", secure=SECURE, httponly=True, samesite="strict")
+    """The account the proxy signed in (header AUTH_HEADER), or None. Without AUTH_HEADER configured (local
+    development) nobody signs in and the workshop is open. Checked in each handler, so it follows the route the
+    router found, never the text of the address."""
+    if not AUTH_HEADER:
+        return "local"
+    return request.headers.get(AUTH_HEADER) or None
 
 
 class TooLarge(ValueError):
@@ -139,74 +127,7 @@ async def health(request):
 
 
 async def me(request):
-    return api(dict(logged=bool(session(request)), passkeys=len(auth.passkeys), app_version=APP_VERSION))
-
-
-async def login(request):
-    try:
-        data = await body_json(request)
-    except ValueError:
-        return api(dict(error="bad_request"), 400)
-    ip = client_ip(request)
-    token = await run_in_threadpool(auth.login, ip, str(data.get("password", "")))
-    if token == "limited":
-        log.warning("login limited", extra=dict(ev="login_limited", ip=ip))
-        return api(dict(error="too_many_attempts"), 429)
-    if not token:
-        log.warning("login failed", extra=dict(ev="login_failed", ip=ip))
-        return api(dict(error="wrong_password"), 401)
-    log.info("login", extra=dict(ev="login", ip=ip, method="password"))
-    resp = api(dict(ok=True))
-    set_cookie(resp, token)
-    return resp
-
-
-async def logout(request):
-    auth.end_session(request.cookies.get(COOKIE))
-    resp = api(dict(ok=True))
-    resp.delete_cookie(COOKIE, path="/", secure=SECURE, httponly=True, samesite="strict")
-    return resp
-
-
-async def passkey_register_options(request):
-    s = session(request)
-    return api(auth.register_options(s)) if s else api(dict(error="login"), 401)
-
-
-async def passkey_register_verify(request):
-    s = session(request)
-    if not s:
-        return api(dict(error="login"), 401)
-    try:
-        data = await body_json(request)
-        auth.register_verify(s, data)
-    except Exception as e:                                          # noqa: BLE001 — any failure = refused
-        log.warning("passkey registration refused", extra=dict(ev="passkey_register_refused", why=str(e)[:80]))
-        return api(dict(error="passkey_refused"), 400)
-    log.info("passkey registered", extra=dict(ev="passkey_registered", ip=client_ip(request)))
-    return api(dict(ok=True, passkeys=len(auth.passkeys)))
-
-
-async def passkey_login_options(request):
-    if not auth.passkeys:
-        return api(dict(error="no_passkey"), 404)
-    return api(auth.login_options())
-
-
-async def passkey_login_verify(request):
-    ip = client_ip(request)
-    if not auth.login_allowed(ip, passkey=True):
-        return api(dict(error="too_many_attempts"), 429)
-    try:
-        token = auth.login_verify(await body_json(request))
-    except Exception as e:                                          # noqa: BLE001
-        auth.fails.setdefault(ip, []).append(time.time())
-        log.warning("passkey login refused", extra=dict(ev="login_failed", ip=ip, method="passkey", why=str(e)[:80]))
-        return api(dict(error="passkey_refused"), 401)
-    log.info("login", extra=dict(ev="login", ip=ip, method="passkey"))
-    resp = api(dict(ok=True))
-    set_cookie(resp, token)
-    return resp
+    return api(dict(logged=bool(session(request)), app_version=APP_VERSION))
 
 
 async def state(request):
@@ -358,12 +279,6 @@ app = Starlette(routes=[
     Route("/robots.txt", robots),
     Route("/api/health", health),
     Route("/api/me", me),
-    Route("/api/login", login, methods=["POST"]),
-    Route("/api/logout", logout, methods=["POST"]),
-    Route("/api/passkey/register/options", passkey_register_options, methods=["POST"]),
-    Route("/api/passkey/register/verify", passkey_register_verify, methods=["POST"]),
-    Route("/api/passkey/login/options", passkey_login_options, methods=["POST"]),
-    Route("/api/passkey/login/verify", passkey_login_verify, methods=["POST"]),
     Route("/api/state", state),
     Route("/api/answer", answer, methods=["POST"]),
     Route("/api/undo", undo, methods=["POST"]),

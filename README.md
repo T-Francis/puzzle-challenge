@@ -85,7 +85,7 @@ catalog/       SVG of the pieces and sheets, catalog.html
 board/         board.svg (model of the puzzle) and its background
 reports/       checks_report.md, waves (wave_N.md + fitting), check sheets
 demo/          public demo (index.html, demo.js, demo.css; demo_data.js + board_clean.jpg generated)
-server/        web server of the demo and the workshop (Starlette): routes, login, journal, live engine
+server/        web server of the demo and the workshop (Starlette): routes, sign-in header, journal, live engine
 web/atelier/   workshop interface (phone)
 tests/         engine, journal and HTTP tests
 docs/          CONVENTIONS.md (units, frames, identifiers), TECHNICAL.md (methods, figures, pitfalls, photo protocol),
@@ -128,15 +128,17 @@ Large binary intermediates (`*.npz`, `*.npy`, rectified board) are not versioned
 **Workshop and demo locally** (after `pipeline.sh all` and `pipeline.sh model`):
 
 ```bash
-echo PUZZLE_DEV_AUTOLOGIN=1 > .env                              # local review only: no login
+# no sign-in locally: the workshop is open, on this machine only
 docker compose up -d --build                                    # http://localhost:8080 (demo), /atelier/ (workshop)
 docker run --rm puzzle:dev python3 -m unittest tests.test_server -v     # HTTP tests
 ```
 
 **Production**: `compose.yaml` is the common base, `compose.override.yaml` local development; a production adds its own
 overlay, not versioned here (`compose.prod.yaml.example`), and runs `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`:
-the same image, read-only. Fill `.env` from `.env.example` (domain, password hash from `python3 -m server.auth hash`,
-data folder). The journal of the answers lives in that data folder, append only.
+the same image, read-only. Fill `.env` from `.env.example` (domain, data folder). The workshop has no sign-in of its own: a proxy in front of it signs the visitor in and gives the account name in
+the `AUTH_HEADER` header (`Remote-User`); the API refuses any request without it, so the proxy must set it, overwriting any
+value a browser sends, and let only `/atelier/` and `/api/` (but `/api/health` and the manifest) need an account. The journal
+of the answers lives in that data folder, append only.
 
 ## Conventions
 

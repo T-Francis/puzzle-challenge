@@ -9,11 +9,11 @@ server.
 | Topic | Decision |
 |---|---|
 | Demo | Public: only the **direct path** (412 flights to the assumed final state), without the search steps. Clean puzzle background. Bilingual EN / FR. |
-| Real placement | **Workshop** behind a login, designed to be practical at the table: one cell, its candidates one by one, answers ✓ / ✗. No "doubt" (pieces are never forced). "Skip" possible without creating a dead end. |
+| Real placement | **Workshop** behind a sign-in, designed to be practical at the table: one cell, its candidates one by one, answers ✓ / ✗. No "doubt" (pieces are never forced). "Skip" possible without creating a dead end. |
 | Where | One Docker container: `/` = demo, `/atelier/` = installable app on the phone. |
 | Computation | The server is enough: deterministic Python engine, self-adjusted by the answers; no external service. |
 | Cache | Designed so that a stale page or script cannot be served (§ 8). |
-| Login | One account (the person who places the pieces). Password + long-lived cookie + passkey (fingerprint). |
+| Sign-in | One account (the person who places the pieces), signed in by the proxy in front of the container (no login of its own). |
 | Wave 1 | Its 18 proposals are the starting point of the workshop (and a non-regression test). |
 | Runtime | Everything in containers (pipeline, server, tests). |
 
@@ -24,7 +24,7 @@ Workstation (git repository, Docker)        Server (Docker, reverse proxy)      
 ────────────────────────────────────        ──────────────────────────────                ─────
 photos → pipeline → model     ──deploy──▶   image "puzzle" (model frozen inside)
   (catalog, board, params)                   ├─ /            static demo (public)    ◀── shared link
-                                             ├─ /atelier/    placement app (login)   ◀── installed app
+                                             ├─ /atelier/    placement app (sign-in)  ◀── installed app
                                              ├─ /api/…       live engine
                                              └─ volume: journal, photos, recalibrated models, backups
 data/live/ ◀──── sync (read only) ────────── journal.jsonl
@@ -143,7 +143,6 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 - `journal.jsonl`: one event per line, **append only**, written to disk synchronously. Fields: number, timestamp, unique identifier (sent by the page: resend without duplicate), type (`fits`, `fits_other_rotation`, `does_not_fit`, `skip`, `undo`, `remove` (U7a), `manual` (U7b), `correction` (written by hand), `recalibration_photo`, `recalibration`, `recalibration_failed`), complete proposal (cell, piece, rotation, rank, stability, %, chance), model version, app version, device.
 - `photos/`: recalibration photos sent from the workshop (JPEG checked, ≤ 80 MB; a 200 Mpx photo is decoded at a reduced scale); `recalibration/<photo>/`: processing (`status.json`, `expected.json`) and, when accepted, the new model (`model/`, loaded by the workshop and named in the journal event `recalibration`).
 - `backups/`: daily copy of the journal (30 days).
-- `auth/`: sessions and passkeys as small JSON files (atomic writes); the password hash comes from the environment.
 
 **In the image** (frozen, reproducible): the model (catalog, board, parameters, score cache) with its version identifier (content hash), the code, the demo.
 
@@ -153,7 +152,7 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 
 | # | Event | Sequence |
 |---|---|---|
-| L1 | First start | Password hash in `.env` → login → passkey → "install app" → rehearsal with a test journal → journal archived → wave 1 for real. |
+| L1 | First start | Sign in through the proxy → "install app" → rehearsal with a test journal → journal archived → wave 1 for real. |
 | L2 | Daily use | U1–U13. |
 | L3 | The container restarts | `restart: unless-stopped`, health check; journal replay; the page shows the loader then **the same proposal** (everything derives from the journal, including skipped or sleeping cells). No loss: every accepted answer is already on disk. |
 | L4 | Code update (interface fix) | Journal copy, new image, journal untouched; the page sees the new version and reloads between two answers. |
@@ -173,17 +172,17 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 | Version | Every API response carries the app and model versions; the page compares with its own and reloads if needed (between two answers). |
 | CDN in front | Must respect the origin headers and not cache the HTML (e.g. Cloudflare: Browser Cache TTL "Respect Existing Headers", a "Bypass cache" rule for the host, no script injection such as Rocket Loader, which the CSP would block). |
 
-## 9. Login and security
+## 9. Sign-in and security
 
-- One account. Password hashed (scrypt) in the environment; passkey (WebAuthn, fingerprint, ES256 / RS256) registered after the first login; cookie `HttpOnly`, `Secure`, `SameSite=Strict`, 1 year, extended on use; 5 attempts / 15 min per address. `PUZZLE_DEV_AUTOLOGIN=1` skips the login in local development only (refused with secure cookies).
-- Public demo read only; workshop and API behind the login; POST accepted from the same origin only.
+- One account, signed in by the proxy in front of the container (the server's Authelia), not by the app: the proxy sets the header `AUTH_HEADER` (`Remote-User`, overwriting any value a browser sends) and each route of the API refuses a request without it, except `/api/health`; the check follows the route the router found, not the text of the address. No header configured (local development): open, the port bound to 127.0.0.1. The proxy lets `/`, `/assets/`, `/robots.txt`, `/api/health` and the manifest through without an account; its sessions are its own.
+- Public demo read only; workshop and API behind the sign-in; POST accepted from the same origin only.
 - Container without root, read-only file system (except the volume and `/tmp`), `cap_drop: ALL`, bounded memory and processes; strict CSP, no inline script; photo upload limited (JPEG, ≤ 80 MB). In production, the reverse proxy accepts only the CDN's addresses (its own setting, outside this repository).
 
 ## 10. Logs and diagnostics
 
 - **Business journal** (`journal.jsonl`): everything that happened at the puzzle.
-- **Technical log**: container standard output as JSON lines (requests, computation times, start-up stages, errors with traceback), Docker rotation (10 MB × 3); never a password nor a cookie. Browser errors are sent back to the server (rate limited) and written to the same place.
-- `/api/health` (health check), `/api/diag` (logged in: versions, memory, computation times, calibration, recalibration).
+- **Technical log**: container standard output as JSON lines (requests, computation times, start-up stages, errors with traceback), Docker rotation (10 MB × 3); never a credential. Browser errors are sent back to the server (rate limited) and written to the same place.
+- `/api/health` (health check), `/api/diag` (signed in: versions, memory, computation times, calibration, recalibration).
 
 ## 11. Local development and tests
 
@@ -192,7 +191,7 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
   - **non-regression**: at start, the workshop proposes exactly wave 1; state built placement by placement = state rebuilt from `placements.json`;
   - journal: replay, chained undo, resend of the same event, stale answer, skipped / sleeping cells;
   - recalibration: reference photo, turned photo, blurred photo, a recorded placement missing from the photo;
-  - HTTP: login, 401, cache headers, limits, photo flow.
+  - HTTP: sign-in header, 401, cache headers, limits, photo flow.
 
 ## 12. Language
 

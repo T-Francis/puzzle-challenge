@@ -11,16 +11,16 @@
   // ------------------------------------------------------------------ texts (French by default, English available)
   const STR = {
     fr: {
-      appName: "Atelier · Lunes", starting: "Démarrage…", loginPasskey: "Se connecter avec l'empreinte", password: "Mot de passe",
-      putBackDone: "C'est fait", login: "Se connecter", showPw: "Afficher", hidePw: "Masquer", wrongPassword: "Mot de passe incorrect.", tooMany: "Trop d'essais : réessaie dans 15 minutes.",
+      appName: "Atelier · Lunes", starting: "Démarrage…",
+      putBackDone: "C'est fait",
       take: "Prendre", turn: "Tourner", place: "Poser", sheet: "plaque", line: "ligne", column: "colonne",
       turns: ["Ne pas la tourner", "¼ de tour vers la droite", "Demi-tour", "¼ de tour vers la gauche"],
       otherWay: "Rentre dans un autre sens", skip: "Passer la case", undo: "Annuler", noFit: "ne rentre pas", fits: "rentre",
       whichWay: "Dans quel sens est-elle rentrée ?", cancel: "Fermer", undoTitle: "Annuler la dernière réponse ?",
       undoConfirm: "Annuler la réponse", menu: "Menu", sendPhoto: "Envoyer une photo du puzzle",
-      photoHint: "De face, au-dessus du centre du puzzle, lumière douce, sans flash. Le mieux : la prendre avec l'appli Appareil photo en pleine résolution, puis la choisir ici dans la galerie.", addPasskey: "Activer l'empreinte",
-      logout: "Se déconnecter", close: "Fermer", later: "Plus tard", pkOfferTitle: "Se connecter avec l'empreinte ?",
-      pkOfferText: "La prochaine fois, l'empreinte (ou le code du téléphone) suffira.", noProposal: "Plus aucune proposition pour l'instant.",
+      photoHint: "De face, au-dessus du centre du puzzle, lumière douce, sans flash. Le mieux : la prendre avec l'appli Appareil photo en pleine résolution, puis la choisir ici dans la galerie.",
+      close: "Fermer",
+      noProposal: "Plus aucune proposition pour l'instant.",
       try_: (k) => (k > 1 ? `Essai ${k} dans cette case` : "1er essai dans cette case"), chance: "chance", buckets: { A: "fiable", B: "possible", C: "faible" },
       counts: (c) => `${c.placed} posées · ${c.left} restantes`,
       putBack: (p) => `Remets <b>${pid(p.piece)}</b> : plaque ${p.sheet} · ligne ${p.row} · col. ${p.col}, <b>dans ce sens</b>.`,
@@ -54,23 +54,22 @@
         interrupted: "La photo n'a pas pu être analysée (serveur redémarré). Renvoie-la (menu).",
         error: "La photo n'a pas pu être analysée. Renvoie-la (menu) ; si ça recommence, préviens l'administrateur.",
       },
-      passkeyOn: "Empreinte activée.", passkeyFail: "Empreinte non activée.",
       stats: "Statistiques", placedToday: "Aujourd'hui", fitsMisses: (a, b) => `${a} ✓ · ${b} ✗`, calibTitle: "Réussite par niveau",
       calib: (c) => `${c.successes}/${c.trials} · ≈ ${Math.round(100 * c.chance)} %`, version: (a, m) => `Version ${a} · modèle ${m}`,
       stages: { board: "Plateau…", catalog: "Catalogue des pièces…", reliability: "Fiabilité", journal: "Relecture du journal…", start: "Démarrage…" },
       error: "Le serveur a un problème. Réessaie dans un instant.", lang: "English", themeTo: { dark: "Thème sombre", light: "Thème clair" },
     },
     en: {
-      appName: "Workshop · Moons", starting: "Starting…", loginPasskey: "Log in with fingerprint", password: "Password",
-      putBackDone: "Done", login: "Log in", showPw: "Show", hidePw: "Hide", wrongPassword: "Wrong password.", tooMany: "Too many attempts: try again in 15 minutes.",
+      appName: "Workshop · Moons", starting: "Starting…",
+      putBackDone: "Done",
       take: "Take", turn: "Turn", place: "Place", sheet: "sheet", line: "row", column: "column",
       turns: ["Do not turn it", "¼ turn clockwise", "Half turn", "¼ turn anticlockwise"],
       otherWay: "Fits another way", skip: "Skip cell", undo: "Undo", noFit: "does not fit", fits: "fits",
       whichWay: "Which way did it fit?", cancel: "Close", undoTitle: "Undo the last answer?",
       undoConfirm: "Undo the answer", menu: "Menu", sendPhoto: "Send a photo of the puzzle",
-      photoHint: "From the front, above the centre of the puzzle, soft light, no flash. Best: take it with the Camera app at full resolution, then pick it here from the gallery.", addPasskey: "Enable fingerprint",
-      logout: "Log out", close: "Close", later: "Later", pkOfferTitle: "Log in with your fingerprint?",
-      pkOfferText: "Next time, your fingerprint (or the phone code) will be enough.", noProposal: "No proposal left for now.",
+      photoHint: "From the front, above the centre of the puzzle, soft light, no flash. Best: take it with the Camera app at full resolution, then pick it here from the gallery.",
+      close: "Close",
+      noProposal: "No proposal left for now.",
       try_: (k) => (k > 1 ? `Try ${k} in this cell` : "1st try in this cell"), chance: "chance", buckets: { A: "reliable", B: "possible", C: "weak" },
       counts: (c) => `${c.placed} placed · ${c.left} left`,
       putBack: (p) => `Put <b>${pid(p.piece)}</b> back: sheet ${p.sheet} · row ${p.row} · col. ${p.col}, <b>this way up</b>.`,
@@ -104,7 +103,6 @@
         interrupted: "The photo could not be analysed (server restarted). Send it again (menu).",
         error: "The photo could not be analysed. Send it again (menu); if it happens again, tell the administrator.",
       },
-      passkeyOn: "Fingerprint enabled.", passkeyFail: "Fingerprint not enabled.",
       stats: "Statistics", placedToday: "Today", fitsMisses: (a, b) => `${a} ✓ · ${b} ✗`, calibTitle: "Success by level",
       calib: (c) => `${c.successes}/${c.trials} · ≈ ${Math.round(100 * c.chance)} %`, version: (a, m) => `Version ${a} · model ${m}`,
       stages: { board: "Board…", catalog: "Piece catalog…", reliability: "Reliability", journal: "Replaying the journal…", start: "Starting…" },
@@ -129,7 +127,6 @@
     document.querySelectorAll("[data-title]").forEach((e) => { e.title = T(e.dataset.title); e.setAttribute("aria-label", T(e.dataset.title)); });
     document.querySelectorAll("[data-ph]").forEach((e) => { e.placeholder = T(e.dataset.ph); });
     $("#langBtn").textContent = T("lang");
-    $("#pwShow").textContent = T($("#pw").type === "password" ? "showPw" : "hidePw");
     $("#themeBtn").textContent = T("themeTo")[theme === "dark" ? "light" : "dark"];
   }
 
@@ -140,13 +137,14 @@
     try {
       r = await fetch(path, {
         method, credentials: "same-origin", cache: "no-store",
-        headers: raw ? { "Content-Type": "image/jpeg", "X-Device": device() } : body ? { "Content-Type": "application/json" } : {},
+        // X-Requested-With: the proxy answers a script 401 instead of redirecting it to its portal
+        headers: { "X-Requested-With": "XMLHttpRequest", ...(raw ? { "Content-Type": "image/jpeg", "X-Device": device() } : body ? { "Content-Type": "application/json" } : {}) },
         body: raw || (body ? JSON.stringify(body) : undefined),
       });
     } catch (e) { throw new NetError(String(e)); }
     let data = {};
     try { data = await r.json(); } catch { /* empty body */ }
-    if (r.status === 401 && path !== "/api/login" && !path.startsWith("/api/passkey/login")) { showLogin(); throw new Error("login"); }
+    if (r.status === 401) { signIn(); throw new Error("login"); }
     return { status: r.status, data };
   }
   function device() { return (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "?"; }
@@ -158,14 +156,12 @@
   }
 
   // ------------------------------------------------------------------ screens
-  function show(id) { for (const s of ["#loading", "#login", "#main"]) $(s).classList.toggle("hidden", s !== id); }
-  async function showLogin() {
-    show("#login");
-    $("#loginErr").textContent = "";
-    try {
-      const { data } = await api("GET", "/api/me");
-      $("#pkLogin").classList.toggle("hidden", !(data.passkeys > 0 && window.PublicKeyCredential));
-    } catch { /* offline: password form only */ }
+  function show(id) { for (const s of ["#loading", "#main"]) $(s).classList.toggle("hidden", s !== id); }
+  // Session ended: the proxy answers 401 to this script; reloading the page sends the browser to the sign-in portal.
+  // At most once per 30 s, so a proxy that keeps refusing cannot make a reload loop.
+  function signIn() {
+    const last = Number(sessionStorage.getItem("atelier.signIn") || 0);
+    if (Date.now() - last > 30000) { sessionStorage.setItem("atelier.signIn", String(Date.now())); location.reload(); }
   }
   let toastTimer;
   function toast(html, opts = {}) {
@@ -452,7 +448,6 @@
     $("#manualForm").classList.add("hidden"); $("#manualRot").classList.remove("hidden");
   };
 
-  $("#logoutBtn").onclick = async () => { await api("POST", "/api/logout", {}).catch(() => {}); $("#menuDlg").close(); showLogin(); };
   $("#photoInput").onchange = async (ev) => {
     const f = ev.target.files[0]; ev.target.value = "";
     if (!f) return;
@@ -471,63 +466,6 @@
     } catch { toast(T("photoError"), long); }
   };
 
-  // ------------------------------------------------------------------ login and passkeys (WebAuthn)
-  const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
-  function showPassword(on) {
-    $("#pw").type = on ? "text" : "password";
-    $("#pwShow").setAttribute("aria-pressed", String(on));
-    $("#pwShow").textContent = T(on ? "hidePw" : "showPw");
-  }
-  $("#pwShow").onclick = () => { showPassword($("#pw").type === "password"); $("#pw").focus(); };
-  $("#pwForm").onsubmit = async (ev) => {
-    ev.preventDefault();
-    try {
-      const { status } = await api("POST", "/api/login", { password: $("#pw").value });
-      if (status === 200) { $("#pw").value = ""; showPassword(false); afterLogin(); }
-      else $("#loginErr").textContent = T(status === 429 ? "tooMany" : "wrongPassword");
-    } catch { $("#loginErr").textContent = T("notSaved"); }
-  };
-  $("#pkLogin").onclick = async () => {
-    try {
-      const { data } = await api("POST", "/api/passkey/login/options", {});
-      const pk = data.publicKey;
-      pk.challenge = unb64u(pk.challenge);
-      pk.allowCredentials = pk.allowCredentials.map((c) => ({ ...c, id: unb64u(c.id) }));
-      const cred = await navigator.credentials.get({ publicKey: pk });
-      const r = cred.response;
-      const { status } = await api("POST", "/api/passkey/login/verify", { id: cred.id, rawId: b64u(cred.rawId), type: cred.type,
-        response: { clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.authenticatorData), signature: b64u(r.signature),
-                    userHandle: r.userHandle ? b64u(r.userHandle) : null } });
-      if (status === 200) afterLogin(); else $("#loginErr").textContent = T("passkeyFail");
-    } catch { $("#loginErr").textContent = T("passkeyFail"); }
-  };
-  async function registerPasskey() {
-    try {
-      const { data } = await api("POST", "/api/passkey/register/options", {});
-      const pk = data.publicKey;
-      pk.challenge = unb64u(pk.challenge);
-      pk.user.id = unb64u(pk.user.id);
-      pk.excludeCredentials = pk.excludeCredentials.map((c) => ({ ...c, id: unb64u(c.id) }));
-      const cred = await navigator.credentials.create({ publicKey: pk });
-      const { status } = await api("POST", "/api/passkey/register/verify", { id: cred.id, rawId: b64u(cred.rawId), type: cred.type,
-        response: { clientDataJSON: b64u(cred.response.clientDataJSON), attestationObject: b64u(cred.response.attestationObject) } });
-      toast(T(status === 200 ? "passkeyOn" : "passkeyFail"), { err: status !== 200 });
-    } catch { toast(T("passkeyFail"), { err: true }); }
-  }
-  $("#pkRegister").onclick = () => { $("#menuDlg").close(); registerPasskey(); };
-  $("#pkOfferGo").onclick = () => { $("#pkOffer").close(); registerPasskey(); };
-  async function afterLogin() {
-    refresh();
-    try {
-      const { data } = await api("GET", "/api/me");
-      if (!data.passkeys && window.PublicKeyCredential && store.get("atelier.pkOffer") !== "no") {
-        store.set("atelier.pkOffer", "no");
-        $("#pkOffer").showModal();
-      }
-    } catch { /* not important */ }
-  }
-
   // ------------------------------------------------------------------ keep in sync, keep the screen on
   let wake = null;
   async function keepAwake() {
@@ -541,7 +479,7 @@
   (async () => {
     try {
       const { data } = await api("GET", "/api/me");
-      if (data.logged) { refresh(); keepAwake(); } else showLogin();
+      if (data.logged) { refresh(); keepAwake(); } else signIn();
     } catch { setTimeout(() => location.reload(), 4000); }
   })();
 })();
