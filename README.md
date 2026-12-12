@@ -152,10 +152,11 @@ All of them, with the frames and rotations of the engine: [`docs/CONVENTIONS.md`
 
 ## Status
 
+- **Real placement: 351 of the 412 black pieces placed with the workshop, 61 left** (journal of the workshop, from 2026-11-21: 350 proposals that fitted, 182 that did not).
+- **Paused since 2026-11-22.** The proposals had become weak, and the pieces put back on their sheets, which had no grid, no longer had a sure place or orientation: a piece taken for another one spoils the answer recorded for it. Next: the 61 remaining pieces laid on printed grids and photographed again, each one recognised among the 412 catalogued outlines (its number and its orientation), then a new photo of the puzzle.
 - Reference catalog: 412 pieces, 2 or 3 views each, same process for every sheet; all checks OK.
-- Puzzle: 28 × 36 confirmed by counting the edges (1,008 pieces, the box says "1000"). **596 pieces placed, 412 empty cells** (recounted cell by cell: [`reports/board_count.md`](reports/board_count.md)): 4 pieces were missing, **found in a cupboard** thanks to this count and added to sheet E (E009–E012). 412 pieces for 412 holes.
-- Wave 1: 18 proposals, all stable under the 9 conditions; they are the first proposals of the workshop.
-- Workshop and public demo: built and tested; first real use to come.
+- Puzzle: 28 × 36 confirmed by counting the edges (1,008 pieces, the box says "1000"). At the start, **596 pieces placed, 412 empty cells** (recounted cell by cell: [`reports/board_count.md`](reports/board_count.md)): 4 pieces were missing, **found in a cupboard** thanks to this count and added to sheet E (E009–E012). 412 pieces for 412 holes.
+- Wave 1: 18 proposals, all stable under the 9 conditions; they were the first proposals of the workshop.
 - Full simulation: works, but credible over ≈ 25 placements only with the current precision ([`docs/SIMULATION.md`](docs/SIMULATION.md)). Error budget ([`reports/accuracy.md`](reports/accuracy.md)): the comparison method was the weak link, not the photos (curve distance instead of paired points, outline bias of the catalog corrected: wrong pieces as good as the true one per hole 4.7 → 0.1). Beyond the holes measured on the board, a new photo of the puzzle every ≈ 30 placements is the lever.
 
 ## Credits and license
@@ -167,3 +168,5 @@ All of them, with the frames and rotations of the engine: [`docs/CONVENTIONS.md`
 ## En français
 
 Un puzzle de 1 008 pièces (28 × 36) : 49 lunes colorées sur fond noir. Restent **412 pièces noires unies**, à placer par la forme seule. Le projet photographie les pièces et le puzzle, modélise chaque contour au dixième de millimètre, et propose case par case **quelle pièce essayer et dans quel sens**. On essaie, on répond « rentre » ou « ne rentre pas », et le moteur recalcule. L'**atelier de pose** sur téléphone propose une pièce à la fois et apprend de chaque réponse ([`docs/ATELIER.md`](docs/ATELIER.md)) ; une [démo animée](demo/index.html), en français ou en anglais, montre la reconstitution complète.
+
+**Où on en est** : 351 pièces posées avec l'atelier, 61 restantes. Pause depuis le 22 novembre 2026 : les propositions étaient devenues faibles, et les pièces reposées sur des feuilles sans quadrillage n'avaient plus de place ni de sens sûrs. Suite : les 61 pièces posées sur des grilles imprimées et rephotographiées, chacune retrouvée par sa forme parmi les 412 contours du catalogue (numéro et sens), puis une nouvelle photo du puzzle.
