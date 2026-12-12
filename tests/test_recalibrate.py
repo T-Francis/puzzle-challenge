@@ -53,6 +53,26 @@ class RecalibrateTest(unittest.TestCase):
         self.assertEqual(cm.exception.detail["empty_on_photo"], ["L18-C23"])
         self.assertEqual(cm.exception.detail["filled_on_photo"], [])
 
+    def test_3b_a_grainy_hole_among_placed_pieces_is_reported(self):
+        """The same hole with the paper grain of the workshop photos (median texture ≈ 3.5, like the pale moons, where
+        the reference photo gives 1.3): still rejected, the cell named. L35-C25, recorded but empty, passed the photos
+        of 2026-11-22 11h22 and 12h39 unreported."""
+        img = load_photo("board/board_2026-11-18.jpg")
+        corners, _ = rc.bm.frame_corners(img)
+        _, Hm, cw, ch = rc.bm.rectify(img, corners)
+        r, c, ppu = 17, 22, rc.bm.PX_PER_U                          # L18-C23, and a margin of 0.3 cell around it
+        box = np.array([[[(c + dx) * cw * ppu, (r + dy) * ch * ppu]] for dx, dy in ((-0.3, -0.3), (1.3, -0.3), (1.3, 1.3),
+                                                                                       (-0.3, 1.3))], np.float32)
+        mask = np.zeros(img.shape[:2], np.uint8)
+        cv2.fillPoly(mask, [cv2.perspectiveTransform(box, np.linalg.inv(Hm)).reshape(-1, 2).astype(np.int32)], 1)
+        grain = np.random.default_rng(0).normal(0, 3.5, img.shape[:2]).astype(np.float32) * mask
+        p = os.path.join(self.tmp.name, "grain.png")
+        cv2.imwrite(p, np.clip(img.astype(np.float32) + grain[..., None], 0, 255).astype(np.uint8))
+        with self.assertRaises(rc.Rejected) as cm:
+            self.run_photo(p, "grain", [x for x in self.expected if x != "L18-C23"])
+        self.assertEqual(cm.exception.reason, "cells")
+        self.assertEqual(cm.exception.detail["empty_on_photo"], ["L18-C23"])
+
     def test_4_blurred_photo_is_rejected_as_blurred(self):
         p = os.path.join(self.tmp.name, "blur.jpg")
         cv2.imwrite(p, cv2.GaussianBlur(load_photo("board/board_2026-11-18.jpg"), (0, 0), 2.5), [cv2.IMWRITE_JPEG_QUALITY, 92])

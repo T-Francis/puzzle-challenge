@@ -118,14 +118,16 @@ def holds_cells(lab, n, cells, half_u=20.0, share=0.15):
     return out
 
 
-def empty_mask(rimg, tex_max=1.8, expected=None):
+def empty_mask(rimg, tex_max=1.8, expected=None, watch=None):
     """Empty paper = bright, unsaturated areas, cut along the thin dark lines (edges of the pieces).
 
     Hole or pale moon piece? With `expected` (list of the cells known empty, params.json): a paper-like area is a hole
     iff it covers the centre of an expected empty cell. On a 64 Mpx board photo, blur and soft shadows
     make a small hole among the moons (L18-C23) look like a pale moon piece (grey, saturation, texture alike), and the
     paper grain raises the texture of the big holes above the former threshold. Without `expected`: former rule,
-    smooth areas only (median local std < tex_max: pale moons have craters and cut lines)."""
+    smooth areas only (median local std < tex_max: pale moons have craters and cut lines).
+    `watch`: the cells the journal says filled with a black piece (never paper-like): a paper-like area at the centre
+    of one is reported whatever its texture."""
     w = paper_mask(rimg)
     g = cv2.cvtColor(rimg, cv2.COLOR_BGR2GRAY).astype(np.float32)
     tex = np.sqrt(np.maximum(cv2.blur(g * g, (15, 15)) - cv2.blur(g, (15, 15)) ** 2, 0))
@@ -148,23 +150,25 @@ def empty_mask(rimg, tex_max=1.8, expected=None):
             comps.append(dict(area_px=int(st[i, 4]), texture=t, bbox=st[i, :4].tolist(),
                               expected_cells=int(holds[i]) if expected else None))
     if expected:
-        # smooth paper-like areas holding no expected cell (former rule): a hole the journal says filled (a placement
-        # recorded but not done, a piece removed) — reported, never silently dropped (workshop recalibration)
-        unexp = [i for i in range(1, n) if not keep[i] and st[i, 4] >= 0.5 * CELL_W_U * CELL_H_U * PX_PER_U ** 2
-                 and float(np.median(tex[lab == i])) < tex_max]
-        if unexp:
-            m = np.isin(lab, unexp)
-            h = int(20.0 * PX_PER_U)
-            exp_set = set(expected)
-            cells = []
-            for r in range(NR):
-                for c in range(NC):
-                    cid = f"L{r + 1}-C{c + 1}"
-                    x, y = int((c + 0.5) * CELL_W_U * PX_PER_U), int((r + 0.5) * CELL_H_U * PX_PER_U)
-                    if cid not in exp_set and m[max(0, y - h):y + h, max(0, x - h):x + h].mean() > 0.5:
-                        cells.append(cid)
-            if cells:
-                comps.append(dict(unexpected_cells=cells))
+        # paper-like areas holding no expected cell: a hole the journal says filled (a placement recorded but not done,
+        # a piece removed) — reported, never silently dropped (workshop recalibration). Smooth ones anywhere (former
+        # rule); any texture in a watched cell: on the workshop photos the paper grain puts a hole alone among placed
+        # pieces at the texture of the pale moons (L35-C25 at 3.5 on 2026-11-22, passed unreported)
+        big = [i for i in range(1, n) if not keep[i] and st[i, 4] >= 0.5 * CELL_W_U * CELL_H_U * PX_PER_U ** 2]
+        smooth = np.isin(lab, [i for i in big if float(np.median(tex[lab == i])) < tex_max])
+        anytex = np.isin(lab, big)
+        h = int(20.0 * PX_PER_U)
+        exp_set, watch_set = set(expected), set(watch or ())
+        cells = []
+        for r in range(NR):
+            for c in range(NC):
+                cid = f"L{r + 1}-C{c + 1}"
+                x, y = int((c + 0.5) * CELL_W_U * PX_PER_U), int((r + 0.5) * CELL_H_U * PX_PER_U)
+                win = (slice(max(0, y - h), y + h), slice(max(0, x - h), x + h))
+                if cid not in exp_set and (smooth[win].mean() > 0.5 or (cid in watch_set and anytex[win].mean() > 0.5)):
+                    cells.append(cid)
+        if cells:
+            comps.append(dict(unexpected_cells=cells))
     kept = keep[lab].astype(np.uint8)
     # restore the "line" pixels that are actually paper connected to the kept areas
     # (geodesic reconstruction limited to 3 px) to keep the exact shape of the hole edges
@@ -417,8 +421,11 @@ def main(photo=BOARD_PHOTO, out=None, img=None, expected=None):
     os.makedirs(BD, exist_ok=True)
     cv2.imwrite(os.path.join(BD, "board_rectified.jpg"), rimg, [cv2.IMWRITE_JPEG_QUALITY, 92])
     expected = expected_empty_cells() if expected is None else expected
-    white, comps = empty_mask(rimg, expected=expected)
-    filled = load_json(os.path.join(DATA, "params.json")).get("verified_filled_cells", [])
+    params = load_json(os.path.join(DATA, "params.json"))
+    # the black cells filled since the recount (workshop placements): a hole there is reported whatever its texture
+    watch = [c for c in params.get("empty_cells", []) if c not in set(expected)] if expected else None
+    white, comps = empty_mask(rimg, expected=expected, watch=watch)
+    filled = params.get("verified_filled_cells", [])
     raw_white = white   # grid offsets: the outline of a pale piece follows real cut lines, still valid evidence
     white = clear_filled_cells(rimg, white, cw, ch, filled)
     cv2.imwrite(os.path.join(D, "board_empty_mask.png"), white * 255)

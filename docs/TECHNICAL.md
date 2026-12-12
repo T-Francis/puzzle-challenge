@@ -88,7 +88,10 @@ view → homography 28 × 90.2 u by 36 × 100.4 u at 2 px/u; **lighting normalis
 level 220, background from smooth, unsaturated paper plates — pale moons excluded); empty paper = bright, unsaturated,
 smooth, cut along the cutting lines, thin dark gaps bridged (pen strokes, paper seams: `bridge_thin_gaps`); a component
 is a hole iff it covers the centre of an **expected empty cell** (`params.json` `empty_cells` minus the placed cells;
-any disagreement with the photo is printed and stored in `board_geom.json`); local offset field (pieces not aligned on a
+any disagreement with the photo is printed and stored in `board_geom.json`; a paper-like area at the centre of a cell
+recorded filled is a disagreement if smooth, or whatever its texture in a black cell filled since the recount, where
+no piece looks like paper: the paper grain of the workshop photos gives a hole alone among placed pieces the texture of
+a pale moon); local offset field (pieces not aligned on a
 rigid grid; local estimate shrunk towards a smooth quadratic trend of the board where evidence is weak); small empty
 areas handled apart; **cells checked as filled** (`params.json` `verified_filled_cells`): their pale piece is removed
 from the empty paper (`clear_filled_cells`: dimmer than the neighbouring paper, ≈ 199 vs 225), while the grid offsets
