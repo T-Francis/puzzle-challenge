@@ -28,8 +28,11 @@
       weak: "Plus de proposition fiable : celles-ci sont faibles. Une photo du puzzle aiderait (menu).",
       photoDue: (n) => `${n} pièces posées depuis la dernière photo : pense à envoyer une photo du puzzle (menu).`,
       undoText: (u) => (u.type === "skip" ? `Case ${u.cell} passée.` : u.type === "does_not_fit" ? `${pid(u.piece)} ne rentrait pas en ${u.cell}.`
-        : u.type === "remove" ? `${pid(u.piece)} retirée de ${u.cell} (elle y sera de nouveau notée posée).` : u.type === "manual" ? `${pid(u.piece)} posée par toi en ${u.cell}.` : `${pid(u.piece)} posée en ${u.cell}.`),
+        : u.type === "remove" ? `${pid(u.piece)} retirée de ${u.cell} (elle y sera de nouveau notée posée).` : u.type === "manual" ? `${pid(u.piece)} posée par toi en ${u.cell}.`
+        : u.type === "lift_exclusions" ? `Essais ratés oubliés (${u.count}) : ils compteront de nouveau.` : `${pid(u.piece)} posée en ${u.cell}.`),
       fixTitle: "Corriger", removeOpen: "Retirer une pièce posée", manualOpen: "J'ai posé une pièce moi-même",
+      liftOpen: "Oublier les essais ratés", liftConfirm: "Les oublier",
+      liftAsk: (n) => `${n} essai${n > 1 ? "s" : ""} raté${n > 1 ? "s" : ""} (✗) sur les pièces restantes ne compteront plus : ces pièces pourront être reproposées dans ces cases. À faire si des pièces ont pu être prises pour d'autres.`,
       removeFilterPh: "Case (7 8) ou pièce (D51)", removeNone: "Aucune pièce posée ne correspond.", removeItem: (x) => `${pid(x.piece)} en ${x.cell}${x.manual ? " (posée par toi)" : ""}`,
       removeAsk: (x) => `Retirer <b>${pid(x.piece)}</b> de <b>${x.cell}</b> ? Pourquoi ?`,
       removeWrong: "Elle avait du jeu / n'allait pas ici", removeWrongHint: "Elle ne sera plus proposée dans cette case.",
@@ -77,8 +80,11 @@
       weak: "No reliable proposal left: these are weak. A photo of the puzzle would help (menu).",
       photoDue: (n) => `${n} pieces placed since the last photo: please send a photo of the puzzle (menu).`,
       undoText: (u) => (u.type === "skip" ? `Cell ${u.cell} skipped.` : u.type === "does_not_fit" ? `${pid(u.piece)} did not fit in ${u.cell}.`
-        : u.type === "remove" ? `${pid(u.piece)} taken out of ${u.cell} (it will be recorded as placed there again).` : u.type === "manual" ? `${pid(u.piece)} placed by you in ${u.cell}.` : `${pid(u.piece)} placed in ${u.cell}.`),
+        : u.type === "remove" ? `${pid(u.piece)} taken out of ${u.cell} (it will be recorded as placed there again).` : u.type === "manual" ? `${pid(u.piece)} placed by you in ${u.cell}.`
+        : u.type === "lift_exclusions" ? `Failed tries forgotten (${u.count}): they will count again.` : `${pid(u.piece)} placed in ${u.cell}.`),
       fixTitle: "Correct", removeOpen: "Take out a placed piece", manualOpen: "I placed a piece myself",
+      liftOpen: "Forget the failed tries", liftConfirm: "Forget them",
+      liftAsk: (n) => `${n} failed tr${n > 1 ? "ies" : "y"} (✗) on the pieces left will no longer count: these pieces may be proposed in these cells again. Do it if pieces may have been taken for others.`,
       removeFilterPh: "Cell (7 8) or piece (D51)", removeNone: "No placed piece matches.", removeItem: (x) => `${pid(x.piece)} in ${x.cell}${x.manual ? " (placed by you)" : ""}`,
       removeAsk: (x) => `Take <b>${pid(x.piece)}</b> out of <b>${x.cell}</b>? Why?`,
       removeWrong: "It had play / did not belong here", removeWrongHint: "It will no longer be proposed in this cell.",
@@ -371,6 +377,7 @@
     </table>`;
     $("#versionText").textContent = T("version")(s.app_version, s.model_version);
     $("#pkRegister").classList.toggle("hidden", !window.PublicKeyCredential);
+    $("#liftBtn").classList.toggle("hidden", !c.excluded_left);
     $("#menuDlg").showModal();
   };
   $("#langBtn").onclick = () => { lang = lang === "fr" ? "en" : "fr"; store.set("atelier.lang", lang); applyLang(); if (S) render(S); };
@@ -418,6 +425,13 @@
     } catch (e) { if (e instanceof NetError) toast(T("error"), { err: true }); }
   };
   $("#removeFilter").oninput = drawRemoveList;
+
+  $("#liftBtn").onclick = () => {
+    $("#menuDlg").close();
+    $("#liftText").textContent = T("liftAsk")(S.counts.excluded_left);
+    $("#liftDlg").showModal();
+  };
+  $("#liftGo").onclick = () => { $("#liftDlg").close(); send("/api/lift", { event_id: uuid(), device: device() }); };
 
   $("#manualBtn").onclick = () => {
     $("#menuDlg").close();

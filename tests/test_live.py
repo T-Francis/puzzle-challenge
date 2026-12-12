@@ -112,6 +112,22 @@ class LiveTest(unittest.TestCase):
                 self.assertEqual(nxt["cell"], prop["cell"])
                 self.assertEqual(nxt["rank"], 2)
 
+    def test_5b_lift_wakes_the_cell(self):
+        """✗ up to MAX_TRIES_PER_CELL in a cell, then a lift: nothing excluded, the cell counts no try, and with no cell
+        on the lift itself the next proposal is chosen near the last cell answered: the first proposal comes back."""
+        e = engine()
+        e.apply(dict(placed=[], excluded=[]))
+        props, sigma = e.proposals()
+        prop, _ = live.choose(e, props, sigma, [])
+        others = [pid for pid in sorted(e.P) if pid != prop["piece"]][:live.MAX_TRIES_PER_CELL]
+        events = [dict(seq=i + 1, id=f"x{i}", type="does_not_fit", cell=prop["cell"], piece=pid, rotation=0)
+                  for i, pid in enumerate(others)]                    # no proposal bucket: the calibration is unchanged
+        events.append(dict(seq=len(events) + 1, id="lift", type=journal.LIFT, count=len(others)))
+        self.assertEqual(journal.placements(events), dict(placed=[], excluded=[]))
+        e.apply(journal.placements(events))
+        nxt, _ = live.choose(e, *e.proposals(), events)
+        self.assertEqual((nxt["cell"], nxt["piece"]), (prop["cell"], prop["piece"]))
+
     def test_6_deterministic(self):
         e = engine()
         e.apply(dict(placed=[], excluded=[]))

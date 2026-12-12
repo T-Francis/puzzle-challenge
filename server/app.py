@@ -187,6 +187,18 @@ async def remove(request):
     return api(payload, status)
 
 
+async def lift(request):
+    if not session(request):
+        return api(dict(error="login"), 401)
+    try:
+        d = await body_json(request)
+        args = (str(d["event_id"])[:64], d.get("device"))
+    except (ValueError, KeyError, TypeError):
+        return api(dict(error="bad_request"), 400)
+    status, payload = await run_in_threadpool(workshop.lift, *args)
+    return api(payload, status)
+
+
 async def manual(request):
     if not session(request):
         return api(dict(error="login"), 401)
@@ -293,6 +305,7 @@ app = Starlette(routes=[
     Route("/api/placed", placed),
     Route("/api/remove", remove, methods=["POST"]),
     Route("/api/manual", manual, methods=["POST"]),
+    Route("/api/lift", lift, methods=["POST"]),
     Route("/api/photo", photo, methods=["POST"]),
     Route("/api/client-log", client_log, methods=["POST"]),
     Route("/api/diag", diag),

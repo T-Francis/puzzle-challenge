@@ -190,7 +190,10 @@ def choose(engine, props, sigma, events):
     for e in eff:
         if e["type"] == "does_not_fit":
             tries[e["cell"]] = tries.get(e["cell"], 0) + 1
+        elif e["type"] == journal.LIFT:                # the ✗ before a lift no longer put a cell to sleep
+            tries.clear()
     last = eff[-1] if eff else None
+    last_cell = next((x["cell"] for x in reversed(eff) if x.get("cell")), None)
     options = []
     for p in props:
         if not p["candidates"] or p["cell"] in skipped:
@@ -210,7 +213,7 @@ def choose(engine, props, sigma, events):
         same = [o for o in pool if o["prop"]["cell"] == last["cell"]]
         if same and not weak:
             return finish(engine, same[0], cal, weak), cal
-    ref = engine.C[last["cell"]] if last else None
+    ref = engine.C[last_cell] if last_cell else None
 
     def key(o):
         d = 0.0 if ref is None else np.hypot(engine.C[o["prop"]["cell"]]["r"] - ref["r"], engine.C[o["prop"]["cell"]]["c"] - ref["c"])

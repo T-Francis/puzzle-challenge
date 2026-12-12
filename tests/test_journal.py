@@ -84,6 +84,19 @@ class JournalTest(unittest.TestCase):
                   dict(seq=2, id="e2", type="remove", target=1, cell="L5-C17", piece="A050", reason="wrong")]
         self.assertEqual(journal.placements(events), dict(placed=[], excluded=["L5-C17:A050"]))
 
+    def test_lift_forgets_earlier_exclusions_only(self):
+        """A lift: the earlier ✗ (and wrong removals) no longer exclude, the later ones do; the calibration keeps them;
+        undoable while it is the last action."""
+        events = [ev(1, "does_not_fit", "L1-C1", "A001", proposal=dict(bucket="B")), ev(2, "fits", "L1-C2", "A002"),
+                  dict(seq=3, id="e3", type="remove", target=2, cell="L1-C2", piece="A002", reason="wrong"),
+                  dict(seq=4, id="e4", type=journal.LIFT, count=2)]
+        self.assertEqual(journal.placements(events), dict(placed=[], excluded=[]))
+        self.assertEqual(journal.outcomes(events), [("B", False)])
+        events.append(dict(seq=5, id="e5", type="undo", target=4))
+        self.assertEqual(journal.placements(events)["excluded"], ["L1-C1:A001", "L1-C2:A002"])
+        events = events[:4] + [ev(5, "does_not_fit", "L1-C1", "A001"), dict(seq=6, id="e6", type="undo", target=4)]
+        self.assertEqual(journal.placements(events)["excluded"], ["L1-C1:A001"])     # not the last action: kept
+
     def test_placements_format(self):
         events = [ev(1, "fits", "L1-C1", "A001", 90), ev(2, "fits_other_rotation", "L1-C2", "A002", 270),
                   ev(3, "does_not_fit", "L1-C3", "A003"), ev(4, "does_not_fit", "L1-C3", "A003"), ev(5, "skip", "L1-C4")]

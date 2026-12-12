@@ -99,7 +99,8 @@ class Workshop:
             return dict(base, progress=self.progress, error=self.error)
         e = self.engine
         eff = journal.effective(self.events)
-        placed = journal.placements(self.events)["placed"]
+        pl = journal.placements(self.events)
+        placed = pl["placed"]
         today = datetime.datetime.now(TZ).date().isoformat()
         day = [x for x in eff if x.get("ts", "").startswith(today)]
         last_raw = self.events[-1] if self.events else None
@@ -123,7 +124,8 @@ class Workshop:
         undo = None
         if eff:
             u = eff[-1]
-            undo = dict(seq=u["seq"], type=u["type"], cell=u.get("cell"), piece=u.get("piece"), reason=u.get("reason"))
+            undo = dict(seq=u["seq"], type=u["type"], cell=u.get("cell"), piece=u.get("piece"), reason=u.get("reason"),
+                        count=u.get("count"))
         b = e.b
         board = dict(cols=b["cols"], rows=b["rows"], cw=b["cell_w_u"], ch=b["cell_h_u"],
                      w=round(b["cols"] * b["cell_w_u"], 1), h=round(b["rows"] * b["cell_h_u"], 1))
@@ -133,7 +135,8 @@ class Workshop:
                                 total=INITIAL_PLACED + TOTAL_BLACK,
                                 today_fits=sum(1 for x in day if x["type"] in journal.PLACING),
                                 today_misses=sum(1 for x in day if x["type"] == "does_not_fit"),
-                                since_photo=len(placed) - self._placed_at_last_photo()),
+                                since_photo=len(placed) - self._placed_at_last_photo(),
+                                excluded_left=self._excluded_left(pl)),
                     calibration=self.cal, compute_s=self.compute_s, recalibration=self._recal_payload())
 
     def _leaning_on(self, eff, rm):
@@ -144,6 +147,12 @@ class Workshop:
         t = order.get(rm["target"], -1)
         return [dict(cell=e["cell"], piece=e["piece"]) for e in journal.in_force(eff)
                 if e["cell"] in nb and order[e["seq"]] > t and e["seq"] < rm["seq"]]
+
+    @staticmethod
+    def _excluded_left(pl):
+        """Exclusions in force on the pieces not placed (those of placed pieces no longer matter)."""
+        placed = {x["piece"] for x in pl["placed"]}
+        return sum(1 for k in pl["excluded"] if k.split(":")[1] not in placed)
 
     def placed_list(self):
         """Placements in force made in the workshop, newest first (for "take out a placed piece")."""
@@ -243,6 +252,23 @@ class Workshop:
                                           reason=reason, compute_s=self.compute_s))
             # a cell measured filled on the recalibration photo has no hole outline: proposed again after the next photo
             return 200, dict(self.payload(), needs_photo=not self.engine.C[a["cell"]]["empty"])
+
+    def lift(self, event_id, device=None):
+        """Lifts every exclusion recorded so far (journal "lift_exclusions"): the pairs may be proposed again."""
+        if self.status != "ready":
+            return 503, self.payload()
+        with self.lock:
+            if any(x["id"] == event_id for x in self.events):
+                return 200, dict(self.payload(), duplicate=True)
+            n = self._excluded_left(journal.placements(self.events))
+            if not n:
+                return 409, dict(self.payload(), stale=True)
+            ev = self._event(journal.LIFT, device, id=event_id, count=n)
+            journal.append(self.path, ev)
+            self.events.append(ev)
+            self._recompute()
+            log.info("lift_exclusions", extra=dict(ev=journal.LIFT, seq=ev["seq"], count=n, compute_s=self.compute_s))
+            return 200, self.payload()
 
     def manual(self, event_id, cell, piece, rotation=None, device=None):
         """A piece the user placed herself (journal "manual"). Without rotation: nothing written, returns the four

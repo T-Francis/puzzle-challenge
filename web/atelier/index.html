@@ -94,7 +94,7 @@
   <h3 data-t="menu"></h3>
   <div id="stats"></div>
   <h4 data-t="fixTitle"></h4>
-  <p class="fix-row"><button id="removeBtn" type="button" data-t="removeOpen"></button> <button id="manualBtn" type="button" data-t="manualOpen"></button></p>
+  <p class="fix-row"><button id="removeBtn" type="button" data-t="removeOpen"></button> <button id="manualBtn" type="button" data-t="manualOpen"></button> <button id="liftBtn" type="button" data-t="liftOpen"></button></p>
   <p><label class="file"><input id="photoInput" type="file" accept="image/*"><span data-t="sendPhoto"></span></label></p>
   <p class="hint" data-t="photoHint"></p>
   <p><button id="langBtn" type="button"></button> <button id="themeBtn" type="button"></button></p>
@@ -118,6 +118,12 @@
     </p>
   </div>
   <p class="right"><button type="button" data-close data-t="cancel" autofocus></button></p>
+</dialog>
+
+<dialog id="liftDlg">
+  <h3 data-t="liftOpen"></h3>
+  <p id="liftText"></p>
+  <p class="right"><button type="button" data-close data-t="cancel" autofocus></button> <button id="liftGo" class="primary" type="button" data-t="liftConfirm"></button></p>
 </dialog>
 
 <dialog id="manualDlg">

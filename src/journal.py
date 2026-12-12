@@ -11,7 +11,9 @@ remove (an earlier placement taken out of the puzzle: "target" = seq of the plac
 "wrong" — it had play / did not belong there: the pair is excluded and the trial counts as a failure — or "other" —
 taken out for another reason: no exclusion, the trial no longer counts), manual (a piece the user placed herself:
 "cell", "piece", "rotation"; lifts an earlier exclusion of that pair, and an earlier ✗ of that pair counts as a
-success). remove and manual are actions like the answers: the last one can be undone.
+success), lift_exclusions (every exclusion recorded before it no longer applies, e.g. ✗ given while pieces could be
+taken for one another; "count" = exclusions then in force on the pieces left, for the record; the ✗ keep counting in
+the calibration). remove, manual and lift_exclusions are actions like the answers: the last one can be undone.
 "rotation" is always the canonical q in degrees (as in data/placements.json).
 """
 import json, os
@@ -19,6 +21,7 @@ import json, os
 ANSWERS = ("fits", "fits_other_rotation", "does_not_fit", "skip")
 PLACING = ("fits", "fits_other_rotation", "manual")
 REMOVE_REASONS = ("wrong", "other")
+LIFT = "lift_exclusions"
 SKIP_COOLDOWN = 10          # a skipped cell comes back after this many answers (or when a neighbour is placed)
 
 
@@ -60,7 +63,7 @@ def effective(events):
     stack = []
     for e in events:
         t = e["type"]
-        if t in ANSWERS or t == "manual":
+        if t in ANSWERS or t in ("manual", LIFT):
             stack.append(e)
         elif t == "remove":
             if e.get("reason") in REMOVE_REASONS and any(a["seq"] == e.get("target") for a in in_force(stack)):
@@ -94,6 +97,8 @@ def placements(events):
             exclude(key)
         elif e["type"] == "remove" and e["reason"] == "wrong":
             exclude(key)
+        elif e["type"] == LIFT:
+            excluded.clear()
     return dict(placed=placed, excluded=excluded)
 
 

@@ -207,6 +207,26 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((r.status_code, r.json()["error"]), (409, "piece_placed"))
         self.assertTrue(c.get("/api/placed").json()["placed"][0]["manual"])
 
+    def test_7_lift_exclusions(self):
+        """Forget the failed tries: the excluded pair may be proposed again; undoable; nothing to lift is stale."""
+        c = self.client
+        p = c.get("/api/state").json()["proposal"]
+        s = c.post("/api/answer", json=dict(event_id="l0", proposal_id=p["id"], verdict="does_not_fit")).json()
+        n = s["counts"]["excluded_left"]
+        self.assertGreaterEqual(n, 1)
+        r = c.post("/api/lift", json=dict(event_id="l1"))
+        self.assertEqual(r.status_code, 200)
+        s = r.json()
+        self.assertEqual(s["counts"]["excluded_left"], 0)
+        self.assertEqual((s["undo"]["type"], s["undo"]["count"]), ("lift_exclusions", n))
+        self.assertIsNone(s["put_back"])
+        self.assertEqual((s["proposal"]["cell"], s["proposal"]["piece"]), (p["cell"], p["piece"]))   # proposed again
+        self.assertTrue(c.post("/api/lift", json=dict(event_id="l1")).json().get("duplicate"))
+        self.assertEqual(c.post("/api/lift", json=dict(event_id="l2")).status_code, 409)              # nothing left to lift
+        s = c.post("/api/undo", json=dict(event_id="u-l1", target=s["undo"]["seq"])).json()
+        self.assertEqual(s["counts"]["excluded_left"], n)
+        self.assertEqual(self.anonymous.post("/api/lift", json=dict(event_id="l3")).status_code, 401)
+
     def test_5_public_limits(self):
         """What a request without the proxy's header can do: no oversized body is read, nothing of the API answers."""
         c = self.anonymous
