@@ -72,11 +72,22 @@ class ServerTest(unittest.TestCase):
             self.assertIn(a.request(method, path, content=b"{}").status_code, (401, 404), (method, path))
         self.assertEqual(a.get("/%61pi/state").status_code, 401)
         self.assertEqual(a.get("/api/state", headers={HEADER: ""}).status_code, 401)   # an empty value is no account
-        self.app_mod.AUTH_HEADER = ""                                      # local development: no header configured
+        self.app_mod.AUTH_HEADER = ""                                      # no header configured: closed...
         try:
+            self.assertEqual(a.get("/api/state").status_code, 401)
+            self.app_mod.OPEN = True                                       # ...unless open on purpose (local development)
             self.assertEqual(a.get("/api/state").status_code, 200)
         finally:
-            self.app_mod.AUTH_HEADER = HEADER.lower()
+            self.app_mod.AUTH_HEADER, self.app_mod.OPEN = HEADER.lower(), False
+
+    def test_2b_no_sign_in_configured_refuses_to_start(self):
+        """A production overlay that forgets AUTH_HEADER stops the server instead of opening the workshop."""
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if k not in ("AUTH_HEADER", "PUZZLE_OPEN")}
+        r = subprocess.run([sys.executable, "-c", "import server.app"], cwd=ROOT, env=env, capture_output=True, text=True,
+                           timeout=120)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("AUTH_HEADER is not set", r.stdout + r.stderr)
 
     def test_3_answers_undo_duplicates(self):
         c = self.client

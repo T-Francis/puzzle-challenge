@@ -9,7 +9,7 @@ PW=mcr.microsoft.com/playwright:v1.48.2-jammy
 docker build -q --target server -t puzzle:dev . >/dev/null
 docker rm -f puzzle-shot >/dev/null 2>&1 || true
 docker run -d --rm --name puzzle-shot -p 127.0.0.1:8081:8080 --tmpfs /data:uid=1000,gid=1000 \
-  -e PUZZLE_DEV_AUTOLOGIN=1 -e PUZZLE_ORIGIN=http://localhost:8081 -e PUZZLE_COOKIE_SECURE=0 puzzle:dev >/dev/null
+  -e PUZZLE_OPEN=1 -e PUZZLE_ORIGIN=http://localhost:8081 puzzle:dev >/dev/null
 trap 'docker stop puzzle-shot >/dev/null 2>&1 || true' EXIT
 echo "waiting for the workshop…"
 for _ in $(seq 1 100); do curl -s http://localhost:8081/api/state | grep -q '"status":"ready"' && break; sleep 3; done

@@ -2,9 +2,10 @@
 
 Cache rules (docs/ATELIER.md §8): HTML no-cache; /assets/* content-hashed and immutable; API no-store.
 Security: strict CSP, no inline script, same-origin POST only. Sign-in is the proxy's: it sets the header AUTH_HEADER
-(the account name) and the API refuses any request without it; no header configured = open (local development).
-Configuration (environment): PUZZLE_ORIGIN (https://your.domain), AUTH_HEADER (Remote-User behind the proxy), PUZZLE_STORE
-(/data), PUZZLE_MODEL (data dir of the model), PUZZLE_WEB (built web files).
+(the account name) and the API refuses any request without it. Without AUTH_HEADER the server refuses to start, unless
+PUZZLE_OPEN=1 (local development only: no sign-in at all).
+Configuration (environment): PUZZLE_ORIGIN (https://your.domain), AUTH_HEADER (Remote-User behind the proxy), PUZZLE_OPEN,
+PUZZLE_STORE (/data), PUZZLE_MODEL (data dir of the model), PUZZLE_WEB (built web files).
 """
 import json, logging, os, sys, time
 
@@ -24,7 +25,8 @@ ORIGIN = os.environ.get("PUZZLE_ORIGIN", "http://localhost:8080").rstrip("/")
 STORE = os.environ.get("PUZZLE_STORE", "/data")
 MODEL = os.environ.get("PUZZLE_MODEL", os.path.join(ROOT, "data"))
 WEB = os.environ.get("PUZZLE_WEB", os.path.join(ROOT, "server", "web-dist"))
-AUTH_HEADER = os.environ.get("AUTH_HEADER", "").strip().lower()    # empty: local development, no sign-in
+AUTH_HEADER = os.environ.get("AUTH_HEADER", "").strip().lower()    # the header the sign-in proxy fills
+OPEN = os.environ.get("PUZZLE_OPEN", "").strip() == "1"            # local development only: no sign-in at all
 SECURE = ORIGIN.startswith("https://")                              # HSTS only behind HTTPS
 MAX_PHOTO = 80 * 1024 * 1024    # a 200 Mpx "ultra HD" JPEG weighs 30–60 MB (Cloudflare free plan: 100 MB); stored as is,
                                 # never decoded here (the recalibration decodes it at a reduced scale)
@@ -54,6 +56,12 @@ log.handlers[:] = [_h]
 log.setLevel(logging.INFO)
 log.propagate = False
 
+if not AUTH_HEADER and not OPEN:
+    # Fail closed: a production overlay that forgets or misspells AUTH_HEADER must stop here, not open the workshop.
+    log.critical("AUTH_HEADER is not set: set it to the header the sign-in proxy fills (Remote-User), "
+                 "or PUZZLE_OPEN=1 for local development", extra=dict(ev="config"))
+    raise SystemExit(1)
+
 workshop = Workshop(MODEL, STORE, APP_VERSION)
 
 
@@ -63,12 +71,12 @@ def api(data, status=200):
 
 
 def session(request):
-    """The account the proxy signed in (header AUTH_HEADER), or None. Without AUTH_HEADER configured (local
-    development) nobody signs in and the workshop is open. Checked in each handler, so it follows the route the
-    router found, never the text of the address."""
-    if not AUTH_HEADER:
-        return "local"
-    return request.headers.get(AUTH_HEADER) or None
+    """The account the proxy signed in (header AUTH_HEADER), or None; "local" when the workshop is open (PUZZLE_OPEN=1
+    and no AUTH_HEADER: local development). Checked in each handler, so it follows the route the router found, never
+    the text of the address."""
+    if AUTH_HEADER:
+        return request.headers.get(AUTH_HEADER) or None
+    return "local" if OPEN else None
 
 
 class TooLarge(ValueError):

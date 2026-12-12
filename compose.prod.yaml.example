@@ -1,6 +1,7 @@
 # Production is an overlay of compose.yaml, specific to each hosting: ours is not versioned.
 # It adds what the base lacks to be served: project name, restart policy, HTTPS origin (PUZZLE_ORIGIN), the sign-in
 # (AUTH_HEADER: the header in which the proxy puts the name of the account it signed in; the app refuses its API
-# without it, so the proxy must set it and overwrite any value a browser sends), access through the proxy (network,
+# without it, so the proxy must set it and overwrite any value a browser sends; the server refuses to start without
+# AUTH_HEADER), access through the proxy (network,
 # labels, and its sign-in middleware).
 # Run: docker compose -f compose.yaml -f compose.prod.yaml up -d --build

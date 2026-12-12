@@ -136,7 +136,8 @@ docker run --rm puzzle:dev python3 -m unittest tests.test_server -v     # HTTP t
 **Production**: `compose.yaml` is the common base, `compose.override.yaml` local development; a production adds its own
 overlay, not versioned here (`compose.prod.yaml.example`), and runs `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`:
 the same image, read-only. Fill `.env` from `.env.example` (domain, data folder). The workshop has no sign-in of its own: a proxy in front of it signs the visitor in and gives the account name in
-the `AUTH_HEADER` header (`Remote-User`); the API refuses any request without it, so the proxy must set it, overwriting any
+the `AUTH_HEADER` header (`Remote-User`); the API refuses any request without it, and the server refuses to start without
+`AUTH_HEADER` (`PUZZLE_OPEN=1`, set by `compose.override.yaml`, is for local development only). The proxy must set it, overwriting any
 value a browser sends, and let only `/atelier/` and `/api/` (but `/api/health` and the manifest) need an account. The journal
 of the answers lives in that data folder, append only.
 

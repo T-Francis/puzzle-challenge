@@ -174,7 +174,7 @@ after a ✗ the workshop stays on the same cell while such a candidate exists, o
 
 ## 9. Sign-in and security
 
-- One account, signed in by the proxy in front of the container (an authentication proxy), not by the app: the proxy sets the header `AUTH_HEADER` (`Remote-User`, overwriting any value a browser sends) and each route of the API refuses a request without it, except `/api/health`; the check follows the route the router found, not the text of the address. No header configured (local development): open, the port bound to 127.0.0.1. The proxy lets `/`, `/assets/`, `/robots.txt`, `/api/health` and the manifest through without an account; its sessions are its own.
+- One account, signed in by the proxy in front of the container (an authentication proxy), not by the app: the proxy sets the header `AUTH_HEADER` (`Remote-User`, overwriting any value a browser sends) and each route of the API refuses a request without it, except `/api/health`; the check follows the route the router found, not the text of the address. No header configured: the server refuses to start, unless `PUZZLE_OPEN=1` (local development only, set by `compose.override.yaml`, the port bound to 127.0.0.1). The proxy lets `/`, `/assets/`, `/robots.txt`, `/api/health` and the manifest through without an account; its sessions are its own.
 - Public demo read only; workshop and API behind the sign-in; POST accepted from the same origin only.
 - Container without root, read-only file system (except the volume and `/tmp`), `cap_drop: ALL`, bounded memory and processes; strict CSP, no inline script; photo upload limited (JPEG, ≤ 80 MB). In production, the reverse proxy accepts only the CDN's addresses (its own setting, outside this repository).
 

@@ -1,7 +1,8 @@
 # Local development, loaded by default by "docker compose up": http://localhost:8080 (demo) and
 # http://localhost:8080/atelier/ (workshop); rebuild after each change (docker compose up -d --build).
 # Needs the model: sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
-# No sign-in here: the workshop is open on this machine only (the port is bound to 127.0.0.1).
+# No sign-in here: the workshop is open on this machine only (the port is bound to 127.0.0.1). PUZZLE_OPEN says so on
+# purpose: without it and without AUTH_HEADER, the server refuses to start.
 name: puzzle-dev
 services:
   puzzle:
@@ -9,3 +10,4 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     environment:
       PUZZLE_ORIGIN: http://localhost:8080
+      PUZZLE_OPEN: "1"
