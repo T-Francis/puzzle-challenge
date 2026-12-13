@@ -1,0 +1,27 @@
+# CI: rebuilds the models as after a clone, then runs the pipeline tests and the HTTP tests in the server image
+name: CI
+
+on:
+  push:
+    branches: [main, "renovate/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Models (not versioned)
+        run: sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
+      - name: Pipeline tests
+        run: sh scripts/pipeline.sh test
+      - name: HTTP tests (server image)
+        run: docker build -q --target server -t puzzle:check . && docker run --rm puzzle:check python3 -m unittest tests.test_server
