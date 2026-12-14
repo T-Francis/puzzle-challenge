@@ -1,4 +1,4 @@
-# CI: rebuilds the models as after a clone, then runs the pipeline tests and the HTTP tests in the server image
+# CI: rebuilds the models of the reference state from a clone, then runs the pipeline tests and the HTTP tests in the server image
 name: CI
 
 on:
@@ -19,8 +19,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Models (not versioned)
-        run: sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
+      # The reference board photo predates every placement: built with the placements recorded since (milestones of
+      # data/placements.json), the board would count the holes of the photo as filled. The model the server image
+      # ships, and the tests, are those of the reference state: no placement.
+      - name: Models (not versioned), reference state
+        run: |
+          printf '{"placed": [], "excluded": []}\n' > data/placements.json
+          sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
+          git checkout -- data/placements.json
       - name: Pipeline tests
         run: sh scripts/pipeline.sh test
       - name: HTTP tests (server image)
