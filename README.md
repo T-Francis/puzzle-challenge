@@ -112,7 +112,7 @@ scripts/       pipeline.sh (pipeline in its container), screenshots.sh (README s
 Everything runs in Docker, from a Unix shell at the root of the repository; nothing is installed on the host. The pipeline image is Debian 12 with the scientific stack from Debian packages.
 
 ```bash
-sh scripts/pipeline.sh all          # rebuild everything (≈ 5 min) — to do after a clone
+sh scripts/pipeline.sh all          # rebuild the reference state, no placement (≈ 5 min) — to do after a clone
 sh scripts/pipeline.sh catalog      # after new sheet photos (declared in photos/manifest.json)
 sh scripts/pipeline.sh board        # after a new photo of the puzzle
 sh scripts/pipeline.sh wave 2       # after recording trials in data/placements.json

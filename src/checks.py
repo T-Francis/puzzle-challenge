@@ -8,7 +8,7 @@ import os, sys, collections, glob
 import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import DATA, REPORTS, SHEETS, SIDE_NAMES, MANIFEST, load_json, load_raw
+from common import DATA, REPORTS, SHEETS, SIDE_NAMES, MANIFEST, load_json, load_placements, load_raw
 from match import load_model, procrustes_rms
 from export_svg import simplify, EPS_U
 
@@ -139,7 +139,7 @@ def main():
     rep += ["- **Result: OK**", ""]
 
     # C9
-    pl = load_json(os.path.join(DATA, "placements.json"))
+    pl = load_placements()
     rep += ["## C9 — Accuracy of the proposals"]
     if not pl["placed"] and not pl.get("excluded"):
         rep += ["- Waiting for the first trials (no placement nor exclusion in `data/placements.json`).", ""]

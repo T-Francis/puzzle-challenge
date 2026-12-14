@@ -1,6 +1,7 @@
 """Whole processing chain, in order. Runs in the pipeline container (sh scripts/pipeline.sh <command>):
 
-  all          photos -> catalog -> board -> proposals -> reliability -> wave 1 -> checks (≈ 5 min)
+  all          photos -> catalog -> board -> proposals -> reliability -> wave 1 -> checks (≈ 5 min); builds the
+               reference state: the recorded placements are ignored
   catalog      after new sheet photos (measure, fuse, SVG, HTML)
   board        after a new board photo
   wave N       after trials recorded in data/placements.json (solve, reliability, wave)
@@ -39,6 +40,8 @@ def run(mod, *args):
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what == "all":
+        import common
+        common.REFERENCE_STATE = True
         for k in ("catalog", "board", "proposals"):
             for mod in STAGES[k]:
                 run(mod)

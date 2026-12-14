@@ -6,16 +6,11 @@ board. Side k of the board receives side (k - q) % 4 of the piece.
 import os, sys, hashlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import DATA, SIDE_NAMES, load_json, save_json
+from common import DATA, SIDE_NAMES, load_json, load_placements, save_json
 from match import load_model, offset, procrustes_rms, curve_dist, D_PIECE
 
 LYING_PENALTY = 2.0      # penalty (log-likelihood units) for a lying piece (odd q)
 NB = [(-1, 0), (0, 1), (1, 0), (0, -1)]          # neighbour in the direction of side k (N, E, S, W)
-
-
-def load_placements():
-    path = os.path.join(DATA, "placements.json")
-    return load_json(path) if os.path.exists(path) else {"placed": [], "excluded": []}
 
 
 def load_board():

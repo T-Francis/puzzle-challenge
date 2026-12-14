@@ -11,10 +11,21 @@ REPORTS = os.path.join(ROOT, "reports")
 SHEETS = ["A", "B", "C", "D", "E"]
 SIDE_NAMES = ["N", "E", "S", "W"]
 
+# True while pipeline.py all builds the reference state: the reference photo of the puzzle predates every placement
+REFERENCE_STATE = False
+
 
 def load_json(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def load_placements():
+    """data/placements.json; nothing placed nor excluded without the file or in the reference state."""
+    path = os.path.join(DATA, "placements.json")
+    if REFERENCE_STATE or not os.path.exists(path):
+        return {"placed": [], "excluded": []}
+    return load_json(path)
 
 
 def save_json(path, obj):

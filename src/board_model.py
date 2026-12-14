@@ -10,7 +10,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from skimage.measure import find_contours
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import DATA, BOARD_DIR, REPORTS, BOARD_PHOTO, SIDE_NAMES, load_json, save_json, load_photo, cell_rc
+from common import DATA, BOARD_DIR, REPORTS, BOARD_PHOTO, SIDE_NAMES, load_json, load_placements, save_json, load_photo, cell_rc
 
 NC, NR = 28, 36
 PX_PER_U = 2.0
@@ -99,7 +99,7 @@ def expected_empty_cells():
     cells = params.get("empty_cells")
     if not cells:
         return None
-    placed = {x["cell"] for x in load_json(os.path.join(DATA, "placements.json")).get("placed", [])}
+    placed = {x["cell"] for x in load_placements().get("placed", [])}
     return [c for c in cells if c not in placed]
 
 
