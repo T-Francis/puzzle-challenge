@@ -376,7 +376,6 @@
       ${["A", "B", "C"].map((b) => (cal[b] ? `<tr><td>${T("calibTitle")} · ${T("buckets")[b]}</td><td>${T("calib")(cal[b])}</td></tr>` : "")).join("")}
     </table>`;
     $("#versionText").textContent = T("version")(s.app_version, s.model_version);
-    $("#pkRegister").classList.toggle("hidden", !window.PublicKeyCredential);
     $("#liftBtn").classList.toggle("hidden", !c.excluded_left);
     $("#menuDlg").showModal();
   };

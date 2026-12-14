@@ -1,6 +1,6 @@
 """HTTP tests of the workshop server: cache headers, sign-in header, answers, undo, duplicates, stale answers, restart.
 Run inside the server image: docker run --rm puzzle python3 -m unittest tests.test_server -v"""
-import json, os, sys, tempfile, time, unittest
+import json, os, re, sys, tempfile, time, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -238,6 +238,23 @@ class ServerTest(unittest.TestCase):
         for p in ("/api/state", "/api/diag"):
             self.assertEqual(c.get(p).status_code, 401)
         self.assertEqual(c.put("/api/state").status_code, 405)
+
+    def test_8_browser_errors_are_logged(self):
+        with self.assertLogs(self.app_mod.log, level="WARNING") as logs:
+            r = self.anonymous.post("/api/client-log", json=dict(message="boom", where="app.js:1", page="v"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual([x.error for x in logs.records if getattr(x, "ev", "") == "client_error"], ["boom"])
+
+    def test_9_scripts_only_look_up_existing_elements(self):
+        """A button removed from the page but still looked up by the script stops it there (the menu did not open)."""
+        for folder in os.listdir(os.path.join(ROOT, "web")):
+            page, script = (os.path.join(ROOT, "web", folder, f) for f in ("index.html", "app.js"))
+            if not os.path.isfile(script):
+                continue
+            with open(page, encoding="utf-8") as f, open(script, encoding="utf-8") as g:
+                html, js = f.read(), g.read()
+            missing = sorted(i for i in set(re.findall(r'\$\("#([\w-]+)"\)', js)) if f'id="{i}"' not in html)
+            self.assertEqual(missing, [], folder)
 
 
 if __name__ == "__main__":

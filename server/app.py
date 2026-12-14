@@ -240,7 +240,7 @@ async def client_log(request):
         d = await body_json(request)
     except ValueError:
         return api(dict(ok=False), 400)
-    log.warning("browser error", extra=dict(ev="client_error", message=str(d.get("message", ""))[:300],
+    log.warning("browser error", extra=dict(ev="client_error", error=str(d.get("message", ""))[:300],
                                             where=str(d.get("where", ""))[:200], page=str(d.get("page", ""))[:80]))
     return api(dict(ok=True))
 
