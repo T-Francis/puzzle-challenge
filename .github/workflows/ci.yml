@@ -1,10 +1,12 @@
-# CI: rebuilds the models as after a clone, then runs the pipeline tests and the HTTP tests in the server image
+# CI: the tests that need no model (journal, pages) on every push and PR; the full chain (models rebuilt as after a clone,
+# pipeline tests, HTTP tests in the server image) only when the Dockerfile changes (a dependency update) or on demand
 name: CI
 
 on:
   push:
     branches: [main, "renovate/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,9 +21,25 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tests without the model
+        run: python3 -m unittest -v tests.test_journal tests.test_page
+      - name: Does the full chain apply?
+        id: full
+        # compared with: the base of a PR, the previous head of main, main for another branch; unknown base: full chain
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before) || 'origin/main' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet "$BASE"...HEAD -- Dockerfile; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Models (not versioned)
+        if: steps.full.outputs.run
         run: sh scripts/pipeline.sh all && sh scripts/pipeline.sh model
       - name: Pipeline tests
+        if: steps.full.outputs.run
         run: sh scripts/pipeline.sh test
       - name: HTTP tests (server image)
+        if: steps.full.outputs.run
         run: docker build -q --target server -t puzzle:check . && docker run --rm puzzle:check python3 -m unittest tests.test_server
